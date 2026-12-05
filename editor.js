@@ -9,6 +9,8 @@
        - 이름이 '@'로 시작하면 여러 페이지가 함께 쓰는 글자입니다.
          (예: 반 이름은 홈 "개설 과정"과 시간표 페이지에 함께 반영)
        - 같은 이름이 한 페이지에 여러 곳 있으면 한 곳을 고칠 때 함께 바뀝니다.
+   ■ 링크 안에 있는 글자(홈 "개설 과정" 목록, 겨울방학 특강 배너 등)는
+       편집 모드에서 잠시 링크를 꺼서 눌러도 다른 페이지로 넘어가지 않고 바로 고칠 수 있습니다.
    ■ 저장: GitHub 저장소의 data/edits.json 파일 하나에만 저장합니다.
        토큰은 이 브라우저(localStorage)에만 보관하고, 홈페이지 파일에는 넣지 않습니다.
    ■ app.js 가 화면을 다 그렸다는 신호(window.GRIT_READY)를 기다린 뒤 시작합니다.
@@ -351,8 +353,22 @@
      ========================================================= */
   let bar, statusEl, undoBtn, saveBtn, toastEl, toastTimer;
 
+  /* 링크 안에 고칠 글자가 있으면(홈 개설 과정 목록, 특강 배너 등) 편집 모드 동안 링크를 꺼 둠.
+     링크가 켜져 있으면 브라우저가 글자 대신 링크를 눌린 것으로 처리해서 글자를 고치기 어렵습니다.
+     편집을 끝내면 페이지를 다시 불러오므로 링크는 원래대로 돌아옵니다. */
+  function unlinkEditableLinks() {
+    document.querySelectorAll('a[href]').forEach(a => {
+      if (a.matches('[data-edit]') || !a.querySelector('[data-edit]')) return;
+      a.dataset.edHref = a.getAttribute('href');
+      a.removeAttribute('href');
+      a.setAttribute('draggable', 'false');
+      a.classList.add('ed-unlinked');
+    });
+  }
+
   function startEditor() {
     root.classList.add('is-editing');
+    unlinkEditableLinks();
 
     state.els.forEach(el => {
       const key = keyOf(el);
