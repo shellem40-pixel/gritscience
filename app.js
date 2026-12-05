@@ -25,6 +25,14 @@ const LEVELS = [
   { id: 'middle', level: '중등', label: '정규수업 중등', title: '정규수업 중등부', desc: '중1 · 중2 · 중3 학교 내신과 고등 선행을 함께 준비하는 정규 과정입니다.' }
 ];
 
+/* ===== 겨울방학 특강 카드 =====
+   편집 모드에서 추가·삭제·그림 넣기를 한 카드는 data/winter.json 에 저장됩니다.
+   (이 앱의 "깃허브에 올려줘"가 덮어쓰지 않는 파일)
+   data/winter.json 이 아직 없으면 data/schedule.js 의 WINTER.classes 를 기본 카드로 씁니다. */
+const WINTER_FILE = 'data/winter.json';
+const WINTER_WEEKS = 6;
+let WINTER_CARDS = [];
+
 /* ===== 도우미 함수 ===== */
 function esc(value) {
   return String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -46,6 +54,46 @@ const hasSchedule = () => typeof REGULAR_COURSES !== 'undefined';
 const hasCurriculum = () => typeof CURRICULUM !== 'undefined';
 const hasWinter = () => typeof WINTER !== 'undefined' && WINTER.open !== false;
 const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const editOn = () => !!(window.GRIT_EDIT && window.GRIT_EDIT.on);
+
+/* 업로드한 그림 주소 (편집 모드에서는 GitHub에서 바로 보여 줌) */
+function assetUrl(p) {
+  if (!p) return '';
+  if (window.GRIT_EDIT && window.GRIT_EDIT.assetUrl) return window.GRIT_EDIT.assetUrl(p);
+  return p;
+}
+
+/* JSON 파일 읽기 (편집 모드에서는 editor.js 가 GitHub에서 바로 읽음) */
+async function readJson(path) {
+  if (window.GRIT_EDIT && window.GRIT_EDIT.readJson) return window.GRIT_EDIT.readJson(path);
+  const res = await fetch(`${path}?v=${Date.now()}`, { cache: 'no-store' });
+  return res.ok ? res.json() : null;
+}
+
+/* 저장된 글자 정리: 줄바꿈, 굵게, 강조, 작은 글씨만 남김 */
+const SAFE_TAGS = { B: 'b', STRONG: 'strong', EM: 'em', I: 'em', SMALL: 'small' };
+function safeHtml(html) {
+  const t = document.createElement('template');
+  t.innerHTML = String(html || '');
+  const walk = (node) => {
+    let out = '';
+    node.childNodes.forEach((n) => {
+      if (n.nodeType === 3) { out += esc(n.nodeValue); return; }
+      if (n.nodeType !== 1) return;
+      if (n.tagName === 'BR') { out += '<br>'; return; }
+      if (n.tagName === 'DIV' || n.tagName === 'P') {
+        if (out && !out.endsWith('<br>')) out += '<br>';
+        out += walk(n);
+        return;
+      }
+      const tg = SAFE_TAGS[n.tagName];
+      const inner = walk(n);
+      out += tg && inner ? `<${tg}>${inner}</${tg}>` : inner;
+    });
+    return out;
+  };
+  return walk(t.content).trim();
+}
 
 /* ===== 데이터 파일 확인 =====
    시간표(data/schedule.js)나 커리큘럼(data/curriculum.js)을 못 받았으면
@@ -140,6 +188,12 @@ function tracksOf(cur) {
   if (cur.tracks && cur.tracks.length) return cur.tracks;
   return [{ name: '', weeks: cur.weeks || cur.steps || [] }];
 }
+function weekCols(n) {
+  return {
+    cols: n <= 8 ? n : Math.ceil(n / 2),                        /* PC 넓은 화면 */
+    tcols: n % 4 === 0 ? 4 : (n % 3 === 0 ? 3 : Math.min(4, n)) /* 좁은 화면 · 태블릿 · 휴대폰 */
+  };
+}
 
 /* ===== 편집 글자를 다른 곳(과정 버튼 등)에도 맞춰 보여 주기 ===== */
 function htmlToText(html) {
@@ -170,6 +224,130 @@ function fillStepDetail(track) {
   box.innerHTML = `<span class="step-no">${esc(no ? no.textContent : '')}</span>
     <div class="step-detail-body">${d ? d.innerHTML : ''}</div>
     ${w ? `<p class="wk-when">${esc(w.textContent)}</p>` : ''}`;
+}
+
+/* ===== 겨울방학 특강 카드 불러오기 ===== */
+function cleanId(v, i) {
+  const s = String(v || '');
+  return /^[\w-]+$/.test(s) ? s : `w-card${i}`;
+}
+function normCard(c, i) {
+  c = c || {};
+  const s = (v) => (typeof v === 'string' ? v : '');
+  let weeks = Array.isArray(c.weeks) ? c.weeks.map(s) : [];
+  if (!weeks.length) weeks = Array(WINTER_WEEKS).fill('');
+  return {
+    id: cleanId(c.id, i), grade: s(c.grade), name: s(c.name) || '특강', status: s(c.status),
+    times: s(c.times), period: s(c.period), target: s(c.target),
+    image: s(c.image), caption: s(c.caption), home: !!c.home,
+    goal: s(c.goal), book: s(c.book), feat: s(c.feat), weeks
+  };
+}
+/* winter.json 이 없을 때: schedule.js 기본 카드 + 예전에 편집 모드로 고친 글자(edits.json)를 합침 */
+function cardFromDefault(c, shared) {
+  const cur = (hasCurriculum() && CURRICULUM.find((x) => x.id === c.id)) || {};
+  const pick = (k, d) => (shared && typeof shared[k] === 'string' && shared[k].trim() ? shared[k] : d);
+  const plain = (h) => htmlToText(h).replace(/\s+/g, ' ').trim();
+  const baseWeeks = (cur.weeks && cur.weeks.length) ? cur.weeks : Array(WINTER_WEEKS).fill([]);
+  const weeks = baseWeeks.map((w, k) => pick(`@cur.${c.id}.t0.w${k + 1}`, weekUnits(w).map(esc).join('<br>')));
+  return normCard({
+    id: c.id,
+    grade: c.grade || '',
+    name: plain(pick(`@w.${c.id}.name`, esc(c.name || ''))),
+    status: c.status || '',
+    times: pick(`@w.${c.id}.times`, sessionsHtml(c.sessions)),
+    period: plain(pick(`@w.${c.id}.period`, esc(c.period || ''))),
+    target: plain(pick(`@w.${c.id}.target`, esc(c.target || ''))),
+    image: '', caption: '', home: false,
+    goal: pick(`@cur.${c.id}.goal`, esc(cur.goal || '')),
+    book: plain(pick(`@cur.${c.id}.book`, esc(cur.book || ''))),
+    feat: pick(`@cur.${c.id}.feat`, esc(cur.feature || '')),
+    weeks
+  });
+}
+async function loadWinterCards() {
+  if (typeof WINTER === 'undefined') return;
+  let saved = null;
+  try { saved = await readJson(WINTER_FILE); } catch (e) { saved = null; }
+  if (saved && Array.isArray(saved.classes)) {
+    WINTER_CARDS = saved.classes.map(normCard);
+    return;
+  }
+  let shared = {};
+  try {
+    const edits = await readJson('data/edits.json');
+    shared = (edits && edits.shared) || {};
+  } catch (e) { shared = {}; }
+  WINTER_CARDS = (WINTER.classes || []).map((c) => cardFromDefault(c, shared));
+}
+
+const STATUS_CLASS = { '모집중': 'is-open', '마감임박': 'is-hot', '마감': 'is-closed' };
+function statusClass(s) { return STATUS_CLASS[String(s || '').trim()] || 'is-open'; }
+
+/* 겨울방학 특강 카드 (시간표 페이지) */
+function winterCardHtml(c) {
+  const id = esc(c.id);
+  const wf = (f) => ` data-wf="${id}|${f}"`;
+  return `
+    <article class="wc${c.home ? ' is-home' : ''}" id="wc-${id}" data-card="${id}" data-grade="${esc(c.grade)}" data-home="${c.home ? 1 : 0}" data-image="${esc(c.image)}">
+      <div class="wc-img media"${c.image ? '' : ' hidden'}>${c.image ? `<img src="${esc(assetUrl(c.image))}" alt="${esc(c.name)} 안내 그림" loading="lazy">` : ''}</div>
+      <div class="wc-top">
+        <span class="wc-grade"${wf('grade')}>${esc(c.grade)}</span>
+        <span class="wc-status ${statusClass(c.status)}"${wf('status')} data-ph="모집 상태">${esc(c.status)}</span>
+      </div>
+      <h3${wf('name')}>${esc(c.name)}</h3>
+      <div class="wc-times">
+        <p class="wc-label">수업 시간</p>
+        <p class="time-lines"${wf('times')}>${safeHtml(c.times) || '추후 안내'}</p>
+      </div>
+      <dl class="wc-meta">
+        <div><dt>기간</dt><dd${wf('period')}>${esc(c.period || '추후 안내')}</dd></div>
+        <div><dt>대상</dt><dd${wf('target')}>${esc(c.target || '상담 시 안내')}</dd></div>
+      </dl>
+      <div class="wc-cap">
+        <p class="wc-label">홈 카드 설명 (편집 모드에서만 보여요)</p>
+        <p${wf('caption')} data-ph="비워 두면 반 이름과 수업 시간이 나와요">${safeHtml(c.caption)}</p>
+      </div>
+      <a class="wc-link" href="#c-${id}">커리큘럼 보기 →</a>
+    </article>`;
+}
+
+/* 겨울방학 특강 커리큘럼 (이름·대상·시간은 카드에서 고치면 함께 바뀜) */
+function winterCourseHtml(c) {
+  const id = esc(c.id);
+  const wf = (f) => ` data-wf="${id}|${f}"`;
+  const weeks = c.weeks && c.weeks.length ? c.weeks : Array(WINTER_WEEKS).fill('');
+  const { cols, tcols } = weekCols(weeks.length);
+  return `
+    <article class="cs is-winter" id="course-${id}" hidden>
+      <header class="cs-head">
+        <p class="eyebrow">겨울방학 특강 · <span data-wmirror="${id}|grade">${esc(c.grade)}</span></p>
+        <h3 class="cs-title"><span data-wmirror="${id}|name">${esc(c.name)}</span></h3>
+        <p class="cs-goal"${wf('goal')}>${safeHtml(c.goal) || '과정 목표는 상담 시 안내드립니다.'}</p>
+      </header>
+      <dl class="cs-facts">
+        <div><dt>대상</dt><dd data-wmirror="${id}|target">${esc(c.target || '상담 시 안내')}</dd></div>
+        <div><dt>수업 시간</dt><dd><p class="time-lines" data-wmirror-html="${id}|times">${safeHtml(c.times) || '추후 안내'}</p></dd></div>
+        <div><dt>교재</dt><dd${wf('book')}>${esc(c.book || '추후 안내')}</dd></div>
+        <div class="is-feat"><dt>수업 특징</dt><dd><p${wf('feat')}>${safeHtml(c.feat) || '상담 시 안내'}</p></dd></div>
+      </dl>
+      <p class="cw-heading">주차별 진도</p>
+      <div class="cw-track">
+        <ol class="cs-steps" style="--n:${cols};--nt:${tcols}">
+          ${weeks.map((w, k) => `
+            <li tabindex="0">
+              <span class="step-no">${k + 1}주차<span class="wk-sfx"> 진도</span></span>
+              <p class="step-desc"${wf('w' + (k + 1))}>${safeHtml(w) || '추후 안내'}</p>
+            </li>`).join('')}
+        </ol>
+        <div class="step-detail" aria-live="polite"></div>
+      </div>
+      <a class="text-link cs-back" href="#wc-${id}">← 특강 시간표로 돌아가기</a>
+    </article>`;
+}
+
+function winterChipHtml(c) {
+  return `<a class="cp-chip" href="#c-${esc(c.id)}" data-id="${esc(c.id)}" data-wmirror="${esc(c.id)}|name">${esc(c.name)}</a>`;
 }
 
 /* ===== 헤더 ===== */
@@ -261,6 +439,144 @@ function postCard(p) {
     </article>`;
 }
 
+/* ===== 홈: 특강 · 학원 소식 슬라이드 ===== */
+function newsCaption(c) {
+  const cap = safeHtml(c.caption);
+  if (cap) return cap;
+  const t = safeHtml(c.times);
+  return `<b>${esc(c.name)}</b>${t ? `<br>${t}` : ''}`;
+}
+
+function initNews() {
+  const sec = document.getElementById('news');
+  const track = document.getElementById('news-track');
+  if (!sec || !track) return;
+  const list = hasWinter() ? WINTER_CARDS.filter((c) => c.home) : [];
+
+  if (!list.length) {
+    if (editOn()) {
+      sec.hidden = false;
+      sec.querySelector('.news-viewport').innerHTML = `
+        <p class="news-empty">아직 홈에 표시할 카드가 없어요.<br>
+        <a href="schedule.html#winter">시간표 → 겨울방학 특강</a>에서 카드의 <b>홈에 표시</b>를 켜고 저장하세요.</p>`;
+    } else {
+      sec.hidden = true;
+    }
+    return;
+  }
+
+  sec.hidden = false;
+  track.innerHTML = list.map((c) => `
+    <li class="news-item">
+      <a class="news-link" href="schedule.html#wc-${esc(c.id)}">
+        <div class="news-media media">
+          ${c.image
+            ? `<img src="${esc(assetUrl(c.image))}" alt="${esc(c.name)}" loading="lazy">`
+            : `<div class="news-text">
+                 ${c.grade ? `<span class="nt-grade">${esc(c.grade)}</span>` : ''}
+                 <strong class="nt-name">${esc(c.name)}</strong>
+                 ${c.period ? `<span class="nt-period">${esc(c.period)}</span>` : ''}
+               </div>`}
+        </div>
+        <p class="news-cap">${newsCaption(c)}</p>
+      </a>
+    </li>`).join('');
+  startSlider(sec);
+}
+
+/* 2초마다 왼쪽으로 한 칸. 마우스를 올리거나 누르면 멈추고, 휴대폰에서는 밀어서 넘김 */
+function startSlider(sec) {
+  const track = sec.querySelector('.news-track');
+  const vp = sec.querySelector('.news-viewport');
+  const prevBtn = sec.querySelector('[data-news="prev"]');
+  const nextBtn = sec.querySelector('[data-news="next"]');
+  const DELAY = 2000;
+  const DUR = 500;
+  let busy = false;
+  let paused = false;
+
+  const per = () => parseFloat(getComputedStyle(track).getPropertyValue('--per')) || 1;
+  const canSlide = () => track.children.length > Math.floor(per() + 0.001);
+  const stepPx = () => {
+    const first = track.firstElementChild;
+    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+    return first ? first.getBoundingClientRect().width + gap : 0;
+  };
+  function reset() {
+    track.style.transition = 'none';
+    track.style.transform = 'translateX(0)';
+    void track.offsetWidth;
+  }
+  function slideTo(px, done) {
+    if (reduceMotion()) {
+      track.style.transition = 'none';
+      track.style.transform = `translateX(${px}px)`;
+      done();
+      return;
+    }
+    let fin = false;
+    const end = () => {
+      if (fin) return;
+      fin = true;
+      track.removeEventListener('transitionend', end);
+      done();
+    };
+    track.addEventListener('transitionend', end);
+    track.style.transition = `transform ${DUR}ms ease`;
+    track.style.transform = `translateX(${px}px)`;
+    setTimeout(end, DUR + 80);
+  }
+  function next() {
+    if (busy || !canSlide()) return;
+    busy = true;
+    slideTo(-stepPx(), () => {
+      track.appendChild(track.firstElementChild);
+      reset();
+      busy = false;
+    });
+  }
+  function prev() {
+    if (busy || !canSlide()) return;
+    busy = true;
+    const s = stepPx();
+    track.style.transition = 'none';
+    track.insertBefore(track.lastElementChild, track.firstElementChild);
+    track.style.transform = `translateX(${-s}px)`;
+    void track.offsetWidth;
+    slideTo(0, () => { reset(); busy = false; });
+  }
+  function updateNav() {
+    const on = canSlide();
+    prevBtn.hidden = !on;
+    nextBtn.hidden = !on;
+  }
+
+  updateNav();
+  window.addEventListener('resize', updateNav);
+  prevBtn.addEventListener('click', prev);
+  nextBtn.addEventListener('click', next);
+
+  vp.addEventListener('mouseenter', () => { paused = true; });
+  vp.addEventListener('mouseleave', () => { paused = false; });
+  sec.addEventListener('focusin', () => { paused = true; });
+  sec.addEventListener('focusout', () => { paused = false; });
+
+  let x0 = null;
+  vp.addEventListener('touchstart', (e) => { paused = true; x0 = e.touches[0].clientX; }, { passive: true });
+  vp.addEventListener('touchend', (e) => {
+    if (x0 !== null) {
+      const dx = e.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 40) { if (dx < 0) next(); else prev(); }
+    }
+    x0 = null;
+    setTimeout(() => { paused = false; }, 1500);
+  });
+
+  if (!reduceMotion()) {
+    setInterval(() => { if (!paused && !document.hidden) next(); }, DELAY);
+  }
+}
+
 /* ===== 홈 ===== */
 function initHome() {
   /* 개설 과정 카드 (data/schedule.js 의 HOME_COURSES, 편집 모드에서 글자를 고칠 수 있음) */
@@ -285,6 +601,9 @@ function initHome() {
     winterEl.querySelector('.hw-text').textContent = WINTER.banner;
     winterEl.hidden = false;
   }
+
+  /* 특강 · 학원 소식 슬라이드 */
+  try { initNews(); } catch (e) { console.error('[GRIT] 소식 슬라이드를 그리지 못했습니다.', e); }
 
   const noticeEl = document.getElementById('home-notices');
   if (noticeEl && hasNotices()) {
@@ -326,19 +645,18 @@ function initSchedule() {
   }
 
   const winterOn = hasWinter();
-  const winterList = winterOn ? (WINTER.classes || []) : [];
+  const winterList = winterOn ? WINTER_CARDS : [];
   const currOk = hasCurriculum();
   const CURR = currOk ? CURRICULUM : [];
   const currById = {};
   CURR.forEach((c) => { currById[c.id] = c; });
   const alias = typeof CURRICULUM_ALIAS !== 'undefined' ? CURRICULUM_ALIAS : {};
   const galias = typeof GROUP_ALIAS !== 'undefined' ? GROUP_ALIAS : {};
+  const EMPTY_GRID = '<p class="empty">등록된 특강 시간표가 없습니다.</p>';
 
   /* 커리큘럼으로 볼 과정 (특강 → 고등 → 중등 순서) */
   const courses = [];
-  winterList.forEach((w) => {
-    if (w.id && currById[w.id]) courses.push({ id: w.id, kind: 'winter', cls: w, cur: currById[w.id] });
-  });
+  winterList.forEach((w) => { courses.push({ id: w.id, kind: 'winter', cls: w }); });
   LEVELS.forEach((lv) => {
     REGULAR_COURSES.filter((g) => g.level === lv.level).forEach((g) => {
       g.classes.forEach((c, i) => {
@@ -347,32 +665,16 @@ function initSchedule() {
       });
     });
   });
-  const courseIds = courses.map((c) => c.id);
   const firstRegular = (courses.find((c) => c.kind !== 'winter') || courses[0] || {}).id || null;
-  const nameKey = (c) => (c.kind === 'winter' ? `@w.${c.id}.name` : `@cls.${c.id}.name`);
+  const nameKey = (c) => `@cls.${c.id}.name`;
 
   /* ---------- 1) 겨울방학 특강 ---------- */
+  function filterButtons(grades) {
+    return ['전체'].concat(grades).map((g, i) =>
+      `<button type="button" class="wf-btn" data-grade="${esc(g)}" aria-pressed="${i === 0}">${esc(g)}</button>`).join('');
+  }
   function winterPanel() {
-    const statusCls = { '모집중': 'is-open', '마감임박': 'is-hot', '마감': 'is-closed' };
-    const grades = ['전체'].concat([...new Set(winterList.map((c) => c.grade))]);
-    const card = (c) => `
-      <article class="wc" data-grade="${esc(c.grade)}">
-        <div class="wc-top">
-          <span class="wc-grade">${esc(c.grade)}</span>
-          ${c.status ? `<span class="wc-status ${statusCls[c.status] || ''}">${esc(c.status)}</span>` : ''}
-        </div>
-        <h3${ed(`@w.${c.id}.name`)}>${esc(c.name)}</h3>
-        <div class="wc-times">
-          <p class="wc-label">수업 시간</p>
-          <p class="time-lines"${ed(`@w.${c.id}.times`)}>${sessionsHtml(c.sessions)}</p>
-        </div>
-        <dl class="wc-meta">
-          <div><dt>기간</dt><dd${ed(`@w.${c.id}.period`)}>${esc(c.period || '추후 안내')}</dd></div>
-          <div><dt>대상</dt><dd${ed(`@w.${c.id}.target`)}>${esc(c.target || '상담 시 안내')}</dd></div>
-        </dl>
-        ${currById[c.id] ? `<a class="wc-link" href="#c-${c.id}">커리큘럼 보기 →</a>` : ''}
-      </article>`;
-
+    const grades = [...new Set(winterList.map((c) => c.grade).filter(Boolean))];
     return `
       <div class="sp-banner is-winter">
         <div class="container">
@@ -389,11 +691,9 @@ function initSchedule() {
       <div class="sp-body is-tint">
         <div class="container">
           ${WINTER.notice ? `<p class="winter-note">※ <span${ed('@winter.notice')}>${esc(WINTER.notice)}</span></p>` : ''}
-          <div class="winter-filter" role="group" aria-label="학년 선택">
-            ${grades.map((g, i) => `<button type="button" class="wf-btn" data-grade="${esc(g)}" aria-pressed="${i === 0}">${esc(g)}</button>`).join('')}
-          </div>
+          <div class="winter-filter" role="group" aria-label="학년 선택">${filterButtons(grades)}</div>
           <div class="winter-grid">
-            ${winterList.length ? winterList.map(card).join('') : '<p class="empty">등록된 특강 시간표가 없습니다.</p>'}
+            ${winterList.length ? winterList.map(winterCardHtml).join('') : EMPTY_GRID}
           </div>
         </div>
       </div>`;
@@ -451,9 +751,7 @@ function initSchedule() {
   /* ---------- 3) 커리큘럼 ---------- */
   function trackHtml(id, t, ti) {
     const weeks = t.weeks || [];
-    const n = weeks.length || 1;
-    const cols = n <= 8 ? n : Math.ceil(n / 2);                       /* PC 넓은 화면 */
-    const tcols = n % 4 === 0 ? 4 : (n % 3 === 0 ? 3 : Math.min(4, n)); /* 좁은 화면 · 태블릿 · 휴대폰 */
+    const { cols, tcols } = weekCols(weeks.length || 1);
     return `
       <div class="cw-track">
         ${t.name ? `<h4 class="cw-track-name"><span${ed(`@cur.${id}.t${ti}.name`)}>${esc(t.name)}</span></h4>` : ''}
@@ -474,44 +772,37 @@ function initSchedule() {
   }
 
   function courseHtml(c) {
+    if (c.kind === 'winter') return winterCourseHtml(c.cls);
     const cur = c.cur;
-    const isW = c.kind === 'winter';
     const id = c.id;
-    const timesKey = isW ? `@w.${id}.times` : `@cls.${id}.times`;
-    const timesDefault = isW ? sessionsHtml(c.cls.sessions) : timesHtml(c.cls.times);
-    const targetKey = isW ? `@w.${id}.target` : `@cur.${id}.target`;
-    const targetDefault = isW ? (c.cls.target || cur.target || '상담 시 안내') : (cur.target || c.cls.target || '상담 시 안내');
-    const bookKey = isW ? `@cur.${id}.book` : `@cls.${id}.book`;
-    const bookDefault = isW ? (cur.book || '추후 안내') : (c.cls.book || cur.book || '추후 안내');
-    const eyebrow = isW
-      ? `<p class="eyebrow">겨울방학 특강 · ${esc(c.cls.grade)}</p>`
-      : `<p class="eyebrow" data-mirror="@grp.${c.group.id}.title">${esc(c.group.title)}</p>`;
-    const back = isW ? '#winter' : `#${c.group.id}`;
     return `
       <article class="cs is-${c.kind}" id="course-${id}" hidden>
         <header class="cs-head">
-          ${eyebrow}
-          <h3 class="cs-title"><span${ed(nameKey(c))}>${isW ? esc(c.cls.name) : className(c.cls)}</span></h3>
+          <p class="eyebrow" data-mirror="@grp.${c.group.id}.title">${esc(c.group.title)}</p>
+          <h3 class="cs-title"><span${ed(nameKey(c))}>${className(c.cls)}</span></h3>
           <p class="cs-goal"${ed(`@cur.${id}.goal`)}>${esc(cur.goal || '과정 목표는 상담 시 안내드립니다.')}</p>
         </header>
         <dl class="cs-facts">
-          <div><dt>대상</dt><dd${ed(targetKey)}>${esc(targetDefault)}</dd></div>
-          <div><dt>수업 시간</dt><dd><p class="time-lines"${ed(timesKey)}>${timesDefault}</p></dd></div>
-          <div><dt>교재</dt><dd${ed(bookKey)}>${esc(bookDefault)}</dd></div>
+          <div><dt>대상</dt><dd${ed(`@cur.${id}.target`)}>${esc(cur.target || c.cls.target || '상담 시 안내')}</dd></div>
+          <div><dt>수업 시간</dt><dd><p class="time-lines"${ed(`@cls.${id}.times`)}>${timesHtml(c.cls.times)}</p></dd></div>
+          <div><dt>교재</dt><dd${ed(`@cls.${id}.book`)}>${esc(c.cls.book || cur.book || '추후 안내')}</dd></div>
           <div class="is-feat"><dt>수업 특징</dt><dd><p${ed(`@cur.${id}.feat`)}>${esc(cur.feature || '상담 시 안내')}</p></dd></div>
         </dl>
         <p class="cw-heading">주차별 진도</p>
         ${tracksOf(cur).map((t, ti) => trackHtml(id, t, ti)).join('')}
         ${cur.note ? `<p class="cw-note">※ <span${ed(`@cur.${id}.note`)}>${esc(cur.note)}</span></p>` : ''}
-        <a class="text-link cs-back" href="${back}">← 시간표로 돌아가기</a>
+        <a class="text-link cs-back" href="#${c.group.id}">← 시간표로 돌아가기</a>
       </article>`;
   }
 
   function curriculumPanel() {
-    const chip = (c) => `<a class="cp-chip" href="#c-${c.id}" data-id="${c.id}" data-mirror="${nameKey(c)}">${esc(c.kind === 'winter' ? c.cls.name : classText(c.cls))}</a>`;
+    const chip = (c) => (c.kind === 'winter'
+      ? winterChipHtml(c.cls)
+      : `<a class="cp-chip" href="#c-${c.id}" data-id="${c.id}" data-mirror="${nameKey(c)}">${esc(classText(c.cls))}</a>`);
     const sections = [];
-    const wItems = courses.filter((c) => c.kind === 'winter');
-    if (wItems.length) sections.push({ kind: 'winter', title: '겨울방학 특강', groups: [{ label: '특강', items: wItems }] });
+    if (winterOn) {
+      sections.push({ kind: 'winter', title: '겨울방학 특강', groups: [{ label: '특강', chipsId: 'cp-winter-chips', items: courses.filter((c) => c.kind === 'winter') }] });
+    }
     LEVELS.forEach((lv) => {
       const groups = REGULAR_COURSES.filter((g) => g.level === lv.level)
         .map((g) => ({ label: g.title, mirror: `@grp.${g.id}.title`, items: courses.filter((c) => c.group === g) }))
@@ -531,7 +822,7 @@ function initSchedule() {
                 ${s.groups.map((pg) => `
                   <div class="cp-group">
                     <p class="cp-label"${pg.mirror ? ` data-mirror="${esc(pg.mirror)}"` : ''}>${esc(pg.label)}</p>
-                    <div class="cp-chips">${pg.items.map(chip).join('')}</div>
+                    <div class="cp-chips"${pg.chipsId ? ` id="${pg.chipsId}"` : ''}>${pg.items.map(chip).join('')}</div>
                   </div>`).join('')}
               </div>`).join('')}
           </div>
@@ -573,15 +864,54 @@ function initSchedule() {
   }
 
   /* ---------- 겨울방학 특강: 학년 버튼 ---------- */
-  root.querySelectorAll('.winter-filter').forEach((f) => {
-    f.addEventListener('click', (e) => {
+  const grid = root.querySelector('.winter-grid');
+  const filterEl = root.querySelector('.winter-filter');
+  if (filterEl) {
+    filterEl.addEventListener('click', (e) => {
       const b = e.target.closest('.wf-btn');
       if (!b) return;
       const g = b.dataset.grade;
-      f.querySelectorAll('.wf-btn').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-      root.querySelectorAll('.wc').forEach((card) => { card.hidden = !(g === '전체' || card.dataset.grade === g); });
+      filterEl.querySelectorAll('.wf-btn').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      root.querySelectorAll('.winter-grid .wc').forEach((card) => { card.hidden = !(g === '전체' || card.dataset.grade === g); });
     });
-  });
+  }
+  function refreshFilter() {
+    if (!filterEl || !grid) return;
+    const grades = [...new Set(Array.from(grid.querySelectorAll('.wc')).map((c) => c.dataset.grade).filter(Boolean))];
+    filterEl.innerHTML = filterButtons(grades);
+    grid.querySelectorAll('.wc').forEach((card) => { card.hidden = false; });
+  }
+
+  /* 편집 모드(editor.js)가 카드를 추가·삭제할 때 쓰는 도구 */
+  if (winterOn && grid) {
+    window.GRIT_WINTER = {
+      statusClass,
+      refreshFilter,
+      addCard(c) {
+        const empty = grid.querySelector('.empty');
+        if (empty) empty.remove();
+        grid.insertAdjacentHTML('beforeend', winterCardHtml(c));
+        const html = winterCourseHtml(c);
+        const lastW = Array.from(root.querySelectorAll('.cs.is-winter')).pop();
+        const picker = root.querySelector('.cp-picker');
+        if (lastW) lastW.insertAdjacentHTML('afterend', html);
+        else if (picker) picker.insertAdjacentHTML('afterend', html);
+        const chips = document.getElementById('cp-winter-chips');
+        if (chips) chips.insertAdjacentHTML('beforeend', winterChipHtml(c));
+        const course = document.getElementById(`course-${c.id}`);
+        if (course) course.querySelectorAll('.cw-track').forEach(fillStepDetail);
+        refreshFilter();
+        return document.getElementById(`wc-${c.id}`);
+      },
+      removeCard(id) {
+        [`wc-${id}`, `course-${id}`].forEach((x) => { const el = document.getElementById(x); if (el) el.remove(); });
+        const chip = root.querySelector(`.cp-chip[data-id="${id}"]`);
+        if (chip) chip.remove();
+        if (!grid.querySelector('.wc')) grid.innerHTML = EMPTY_GRID;
+        refreshFilter();
+      }
+    };
+  }
 
   /* ---------- 휴대폰: 주차 칸 누르면 진도 보기 ---------- */
   const pickStep = (li) => {
@@ -641,6 +971,8 @@ function initSchedule() {
     window.scrollTo({ top: Math.max(0, y), behavior: reduceMotion() ? 'auto' : 'smooth' });
   }
 
+  const hasCourse = (id) => !!document.getElementById(`course-${id}`);
+
   function route(doScroll) {
     let raw = '';
     try { raw = decodeURIComponent(location.hash.slice(1)); } catch (e) { raw = location.hash.slice(1); }
@@ -652,6 +984,9 @@ function initSchedule() {
     const group = REGULAR_COURSES.find((g) => g.id === gid);
     if (panelIds.includes(raw)) {
       panel = raw;
+    } else if (raw.startsWith('wc-') && document.getElementById(raw) && panelIds.includes('winter')) {
+      panel = 'winter';
+      focus = document.getElementById(raw);
     } else if (group) {
       const lv = LEVELS.find((l) => l.level === group.level);
       if (lv && panelIds.includes(lv.id)) {
@@ -661,7 +996,7 @@ function initSchedule() {
     } else if (raw) {
       let id = raw.replace(/^c-/, '');
       id = alias[id] || id;
-      if (courseIds.includes(id)) {
+      if (hasCourse(id)) {
         panel = 'curriculum';
         course = id;
       }
@@ -669,6 +1004,7 @@ function initSchedule() {
 
     show(panel);
     if (panel === 'curriculum') {
+      if (course === null && currentCourse && !hasCourse(currentCourse)) currentCourse = null;
       course = course || currentCourse || firstRegular;
       if (course) {
         currentCourse = course;
@@ -894,6 +1230,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderFooter();
     initImageFallback();
     try { await ensureData(page); } catch (e) { /* 아래에서 안내 문구로 처리 */ }
+    if (page === 'home' || page === 'schedule') {
+      try { await loadWinterCards(); } catch (e) { console.warn('[GRIT] 겨울방학 특강 카드를 불러오지 못했습니다.', e); }
+    }
     if (page === 'home') initHome();
     if (page === 'schedule') initSchedule();
     if (page === 'notice') initNotice();
