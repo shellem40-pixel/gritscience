@@ -40,6 +40,28 @@ html.is-editing .page-head [data-edit]:focus {
   background-color: rgba(255, 255, 255, .08);
 }
 
+/* 홈 "개설 과정" 카드는 흰 바탕이라 다시 파란 점선으로 (흰 점선은 안 보여서) */
+html.is-editing .hero .hero-panel [data-edit] { outline-color: rgba(31, 107, 147, .5); }
+html.is-editing .hero .hero-panel [data-edit]:hover { outline-color: var(--ed-blue); }
+html.is-editing .hero .hero-panel [data-edit]:focus {
+  outline-color: var(--ed-blue);
+  background-color: rgba(31, 107, 147, .06);
+}
+/* 카드 안의 파란 겨울방학 특강 배너는 흰 점선 */
+html.is-editing .hero .hero-winter [data-edit] { outline-color: rgba(255, 255, 255, .6); }
+html.is-editing .hero .hero-winter [data-edit]:hover,
+html.is-editing .hero .hero-winter [data-edit]:focus {
+  outline-color: #fff;
+  background-color: rgba(255, 255, 255, .1);
+}
+/* 개설 과정 줄 사이 점선이 겹치지 않게 살짝 띄움 */
+html.is-editing .course-body .course-line { margin: 4px 0; }
+
+/* 편집 모드에서 잠시 꺼 둔 링크 (눌러도 이동하지 않음) */
+html.is-editing .ed-unlinked { cursor: default; }
+html.is-editing .ed-unlinked .course-arrow,
+html.is-editing .ed-unlinked .hw-arrow { opacity: .35; }
+
 /* 고쳤지만 아직 저장하지 않은 글자 */
 html.is-editing [data-edit].edit-changed { background-color: rgba(240, 180, 41, .18); }
 
