@@ -1,14 +1,15 @@
 /*
-  블로그 글 목록
-  - category 는 BLOG_CATEGORIES 중 하나를 씁니다.
+  블로그 기본 글 (글 관리 페이지로 처음 발행하기 전까지만 쓰입니다)
+  - 글 관리 페이지(admin.html)에서 처음 발행하면 이 글들이 data/posts.json 으로 함께 옮겨지고,
+    그다음부터는 data/posts.json 의 글이 홈페이지에 나옵니다.
+  - category 는 BLOG_CATEGORIES 중 하나를 씁니다. ("최신글"은 전체 보기 탭)
   - image 는 대표 사진 주소, fit: "contain" 이면 사진을 자르지 않고 보여 줍니다.
   - body: 본문. 빈 줄로 문단을 나눕니다.
 */
-/* 사진은 이 저장소 안의 assets/images 폴더에 있습니다.
-   (예전 사이트 주소를 쓰지 않으므로 저장소 이름을 바꾸거나 도메인을 연결해도 그대로 나옵니다) */
+/* 사진은 이 저장소 안의 assets/images 폴더에 있습니다. */
 const IMG_BASE = "assets/images/";
 
-const BLOG_CATEGORIES = ["최신글", "수능과학", "내신대비", "오답노트", "학습자극(GRIT)"];
+const BLOG_CATEGORIES = ["최신글", "수능과학", "내신과학", "입시자료", "학습자극(GRIT)"];
 
 const POSTS = [
   {
@@ -27,7 +28,7 @@ GRIT은 장기 목표를 향한 열정과 끈기를 뜻합니다. 하루 30분�
   {
     id: 5,
     title: "시험 2주 전, 과학 내신 마무리 체크리스트",
-    category: "내신대비",
+    category: "내신과학",
     date: "2026-10-24",
     image: IMG_BASE + "HOME_photo4.png",
     excerpt: "시험 직전 2주는 새로운 문제보다 정리와 점검이 중요합니다. 꼭 확인해야 할 항목을 단계별로 정리했습니다.",
@@ -53,7 +54,7 @@ GRIT은 장기 목표를 향한 열정과 끈기를 뜻합니다. 하루 30분�
   {
     id: 3,
     title: "오답노트는 '다시 풀기'가 아니라 '이유 찾기'입니다",
-    category: "오답노트",
+    category: "내신과학",
     date: "2026-09-22",
     image: IMG_BASE + "HOME_photo2.png",
     excerpt: "틀린 문제를 옮겨 적기만 하면 같은 실수를 반복합니다. 틀린 이유를 분류하는 스마트 오답노트 작성법을 알려 드립니다.",
@@ -66,7 +67,7 @@ GRIT은 장기 목표를 향한 열정과 끈기를 뜻합니다. 하루 30분�
   {
     id: 2,
     title: "고1 통합과학, 내신 1등급을 만드는 3단계 공부법",
-    category: "내신대비",
+    category: "내신과학",
     date: "2026-09-05",
     image: IMG_BASE + "HOME_photo1.png",
     excerpt: "통합과학은 범위가 넓어 전략이 필요합니다. 개념 정리, 유형 훈련, 기출 분석의 3단계로 1등급을 준비하는 방법입니다.",
