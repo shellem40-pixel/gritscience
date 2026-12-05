@@ -1,0 +1,8 @@
+# GRIT그릿과학쟁이 & 일산SP과학 - 검색엔진 안내 파일
+# 모든 페이지를 읽어도 됩니다. 편집 모드 주소(?edit)만 검색에서 뺍니다.
+User-agent: *
+Allow: /
+Disallow: /*?edit
+Disallow: /*&edit
+
+Sitemap: https://gritscience.kr/sitemap.xml
