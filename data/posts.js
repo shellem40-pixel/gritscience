@@ -4,7 +4,9 @@
   - image 는 대표 사진 주소, fit: "contain" 이면 사진을 자르지 않고 보여 줍니다.
   - body: 본문. 빈 줄로 문단을 나눕니다.
 */
-const IMG_BASE = "https://shellem40-pixel.github.io/gritscience/assets/images/";
+/* 사진은 이 저장소 안의 assets/images 폴더에 있습니다.
+   (예전 사이트 주소를 쓰지 않으므로 저장소 이름을 바꾸거나 도메인을 연결해도 그대로 나옵니다) */
+const IMG_BASE = "assets/images/";
 
 const BLOG_CATEGORIES = ["최신글", "수능과학", "내신대비", "오답노트", "학습자극(GRIT)"];
 
