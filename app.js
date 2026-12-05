@@ -33,14 +33,26 @@ const WINTER_FILE = 'data/winter.json';
 const WINTER_WEEKS = 6;
 let WINTER_CARDS = [];
 
+/* ===== 공지사항 · 블로그 글 =====
+   글 관리 페이지(admin.html)에서 쓴 글은 data/notices.json, data/posts.json 에 저장됩니다.
+   (이 앱의 "깃허브에 올려줘"가 덮어쓰지 않는 파일)
+   이 파일이 아직 없으면 data/notices.js, data/posts.js 의 글을 보여 줍니다. */
+const BOARD_FILES = { notice: 'data/notices.json', post: 'data/posts.json' };
+const DEFAULT_BLOG_CATS = ['수능과학', '내신과학', '입시자료', '학습자극(GRIT)'];
+const BLOG_ALL = '최신글';
+const CAT_RENAME = { '내신대비': '내신과학', '오답노트': '내신과학' };
+let NOTICE_LIST = [];
+let POST_LIST = [];
+let BLOG_CATS = DEFAULT_BLOG_CATS.slice();
+
 /* ===== 도우미 함수 ===== */
 function esc(value) {
   return String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
-function fmtDate(d) { return d.replace(/-/g, '.'); }
-function byNewest(a, b) { return b.date.localeCompare(a.date) || b.id - a.id; }
+function fmtDate(d) { return String(d || '').replace(/-/g, '.'); }
+function byNewest(a, b) { return String(b.date).localeCompare(String(a.date)) || b.id - a.id; }
 function toParagraphs(text) {
-  return text.trim().split(/\n\s*\n/)
+  return String(text || '').trim().split(/\n\s*\n/)
     .map((p) => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
 }
 function isNew(dateStr) {
@@ -48,8 +60,6 @@ function isNew(dateStr) {
   return diff >= 0 && diff < 7;
 }
 function getParam(name) { return new URLSearchParams(location.search).get(name); }
-const hasNotices = () => typeof NOTICES !== 'undefined';
-const hasPosts = () => typeof POSTS !== 'undefined';
 const hasSchedule = () => typeof REGULAR_COURSES !== 'undefined';
 const hasCurriculum = () => typeof CURRICULUM !== 'undefined';
 const hasWinter = () => typeof WINTER !== 'undefined' && WINTER.open !== false;
@@ -61,6 +71,24 @@ function assetUrl(p) {
   if (!p) return '';
   if (window.GRIT_EDIT && window.GRIT_EDIT.assetUrl) return window.GRIT_EDIT.assetUrl(p);
   return p;
+}
+
+/* 글에 들어 있는 그림 주소: 저장소 안의 그림(assets/...)과 https 주소만 허용 */
+function imgSrc(p) {
+  p = String(p || '').trim();
+  if (/^assets\/[\w\-./]+$/i.test(p)) return assetUrl(p);
+  if (/^https:\/\/[^\s"'<>()]+$/i.test(p)) return p;
+  return '';
+}
+
+/* 본문 그리기: 굵게, 소제목, 링크, 그림, 유튜브 (richtext.js) */
+function renderBody(text) {
+  if (window.GRIT_RICH) return window.GRIT_RICH.render(text, { img: imgSrc });
+  return toParagraphs(text);
+}
+function plainText(text) {
+  if (window.GRIT_RICH) return window.GRIT_RICH.plain(text);
+  return String(text || '').replace(/\s+/g, ' ');
 }
 
 /* JSON 파일 읽기 (편집 모드에서는 editor.js 가 GitHub에서 바로 읽음) */
@@ -93,6 +121,62 @@ function safeHtml(html) {
     return out;
   };
   return walk(t.content).trim();
+}
+
+/* ===== 공지사항 · 블로그 글 불러오기 ===== */
+const sstr = (v) => (typeof v === 'string' ? v : (v == null ? '' : String(v)));
+const okDate = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '2000-01-01');
+
+function autoExcerpt(body) {
+  const t = plainText(body).trim();
+  return t.length > 90 ? `${t.slice(0, 90)}…` : t;
+}
+function normNotice(n) {
+  n = n || {};
+  return {
+    id: Number(n.id) || 0, title: sstr(n.title), date: okDate(sstr(n.date)),
+    important: !!n.important, image: sstr(n.image), body: sstr(n.body)
+  };
+}
+function normPost(p) {
+  p = p || {};
+  const c = sstr(p.category).trim();
+  const body = sstr(p.body);
+  return {
+    id: Number(p.id) || 0, title: sstr(p.title), category: CAT_RENAME[c] || c,
+    date: okDate(sstr(p.date)), image: sstr(p.image), fit: p.fit === 'contain' ? 'contain' : '',
+    excerpt: sstr(p.excerpt).trim() || autoExcerpt(body), body
+  };
+}
+function addCats(list) {
+  (list || []).forEach((c) => {
+    c = sstr(c).trim();
+    if (c && c !== BLOG_ALL && !BLOG_CATS.includes(c)) BLOG_CATS.push(c);
+  });
+}
+
+async function loadBoard(page) {
+  const needNotice = page === 'home' || page === 'notice';
+  const needPost = page === 'home' || page === 'blog' || page === 'post';
+  const tryRead = async (path) => { try { return await readJson(path); } catch (e) { return null; } };
+  const [n, p] = await Promise.all([
+    needNotice ? tryRead(BOARD_FILES.notice) : null,
+    needPost ? tryRead(BOARD_FILES.post) : null
+  ]);
+
+  if (needNotice) {
+    const src = n && Array.isArray(n.items) ? n.items : (typeof NOTICES !== 'undefined' ? NOTICES : []);
+    NOTICE_LIST = src.map(normNotice).filter((x) => x.id);
+  }
+  if (needPost) {
+    const fromJson = p && Array.isArray(p.items);
+    const src = fromJson ? p.items : (typeof POSTS !== 'undefined' ? POSTS : []);
+    POST_LIST = src.map(normPost).filter((x) => x.id);
+    BLOG_CATS = [];
+    if (fromJson && Array.isArray(p.categories) && p.categories.length) addCats(p.categories);
+    else addCats(DEFAULT_BLOG_CATS);
+    addCats(POST_LIST.map((x) => x.category));
+  }
 }
 
 /* ===== 데이터 파일 확인 =====
@@ -425,10 +509,13 @@ function initImageFallback() {
 /* ===== 블로그 카드 ===== */
 function postCard(p) {
   const fit = p.fit === 'contain' ? ' fit-contain' : '';
+  const src = imgSrc(p.image);
   return `
     <article class="post-card">
       <a class="post-link" href="post.html?id=${p.id}">
-        <div class="post-thumb media${fit}"><img src="${esc(p.image)}" alt="" loading="lazy"></div>
+        ${src
+          ? `<div class="post-thumb media${fit}"><img src="${esc(src)}" alt="" loading="lazy"></div>`
+          : '<div class="post-thumb media is-empty"></div>'}
         <h3 class="post-title">${esc(p.title)}</h3>
         <p class="post-excerpt">${esc(p.excerpt)}</p>
       </a>
@@ -606,21 +693,22 @@ function initHome() {
   try { initNews(); } catch (e) { console.error('[GRIT] 소식 슬라이드를 그리지 못했습니다.', e); }
 
   const noticeEl = document.getElementById('home-notices');
-  if (noticeEl && hasNotices()) {
-    const pinned = NOTICES.filter((n) => n.important).sort(byNewest);
-    const rest = NOTICES.filter((n) => !n.important).sort(byNewest);
-    noticeEl.innerHTML = pinned.concat(rest).slice(0, 4).map((n) => `
+  if (noticeEl) {
+    const pinned = NOTICE_LIST.filter((n) => n.important).sort(byNewest);
+    const rest = NOTICE_LIST.filter((n) => !n.important).sort(byNewest);
+    const list = pinned.concat(rest).slice(0, 4);
+    noticeEl.innerHTML = list.length ? list.map((n) => `
       <li>
         <a href="notice.html?id=${n.id}">
           ${n.important ? '<span class="badge">공지</span>' : ''}
           <span class="t">${esc(n.title)}</span>
         </a>
-        <time datetime="${n.date}">${fmtDate(n.date)}</time>
-      </li>`).join('');
+        <time datetime="${esc(n.date)}">${fmtDate(n.date)}</time>
+      </li>`).join('') : '<li class="board-empty">등록된 공지가 없습니다.</li>';
   }
   const postEl = document.getElementById('home-posts');
-  if (postEl && hasPosts()) {
-    postEl.innerHTML = [...POSTS].sort(byNewest).slice(0, 3).map(postCard).join('');
+  if (postEl) {
+    postEl.innerHTML = [...POST_LIST].sort(byNewest).slice(0, 3).map(postCard).join('');
   }
 
   /* 다른 페이지에서 index.html#location 으로 들어왔을 때 오시는 길로 이동 */
@@ -1025,9 +1113,9 @@ function initSchedule() {
 /* ===== 공지사항: 리스트 ===== */
 function initNotice() {
   const root = document.getElementById('notice-root');
-  if (!root || !hasNotices()) return;
+  if (!root) return;
 
-  const list = [...NOTICES].sort(byNewest);
+  const list = [...NOTICE_LIST].sort(byNewest);
   const id = Number(getParam('id'));
   if (id) { renderNoticeView(root, list, id); return; }
 
@@ -1060,6 +1148,7 @@ function initNotice() {
       <a class="col-title" href="notice.html?id=${n.id}">
         ${pinned ? '<span class="badge badge-m">공지</span>' : ''}
         <span class="t">${esc(n.title)}</span>
+        ${n.image ? '<span class="sr-only">(그림 있음)</span>' : ''}
         ${isNew(n.date) ? '<span class="new" aria-label="새 글">N</span>' : ''}
       </a>
       <span class="col-date">${fmtDate(n.date)}</span>
@@ -1067,7 +1156,7 @@ function initNotice() {
 
   function draw() {
     const q = state.q.trim().toLowerCase();
-    const filtered = q ? list.filter((n) => (n.title + ' ' + n.body).toLowerCase().includes(q)) : list;
+    const filtered = q ? list.filter((n) => (n.title + ' ' + plainText(n.body)).toLowerCase().includes(q)) : list;
     const pages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
     state.page = Math.min(state.page, pages);
     const start = (state.page - 1) * PER_PAGE;
@@ -1077,7 +1166,7 @@ function initNotice() {
     countEl.textContent = filtered.length;
     const rows = pinned.map((n) => row(n, '<span class="badge">공지</span>', true))
       .concat(slice.map((n, i) => row(n, filtered.length - (start + i), false)));
-    listEl.innerHTML = rows.length ? rows.join('') : '<li class="board-empty">검색 결과가 없습니다.</li>';
+    listEl.innerHTML = rows.length ? rows.join('') : `<li class="board-empty">${q ? '검색 결과가 없습니다.' : '등록된 공지가 없습니다.'}</li>`;
 
     if (pages <= 1) { pagerEl.innerHTML = ''; return; }
     let html = `<button type="button" data-page="${state.page - 1}" ${state.page === 1 ? 'disabled' : ''} aria-label="이전 페이지">‹</button>`;
@@ -1114,6 +1203,7 @@ function renderNoticeView(root, list, id) {
   const n = list[idx];
   const newer = list[idx - 1];
   const older = list[idx + 1];
+  const img = imgSrc(n.image);
   document.title = `${n.title} - ${SITE.name}`;
 
   root.innerHTML = `
@@ -1123,7 +1213,8 @@ function renderNoticeView(root, list, id) {
         <h2>${esc(n.title)}</h2>
         <p class="view-meta">${esc(SITE.author)} · ${fmtDate(n.date)}</p>
       </header>
-      <div class="view-body">${toParagraphs(n.body)}</div>
+      ${img ? `<figure class="notice-figure"><img src="${esc(img)}" alt="${esc(n.title)} 안내 그림"></figure>` : ''}
+      <div class="view-body">${renderBody(n.body)}</div>
       <ul class="view-nav">
         <li><span>이전글</span>${older ? `<a href="notice.html?id=${older.id}">${esc(older.title)}</a>` : '<em>이전 글이 없습니다.</em>'}</li>
         <li><span>다음글</span>${newer ? `<a href="notice.html?id=${newer.id}">${esc(newer.title)}</a>` : '<em>다음 글이 없습니다.</em>'}</li>
@@ -1136,24 +1227,25 @@ function renderNoticeView(root, list, id) {
 function initBlog() {
   const tabsEl = document.getElementById('blog-tabs');
   const gridEl = document.getElementById('post-grid');
-  if (!tabsEl || !gridEl || !hasPosts()) return;
+  if (!tabsEl || !gridEl) return;
 
   const form = document.getElementById('blog-search');
   const input = document.getElementById('blog-q');
   const searchBtn = document.getElementById('blog-search-btn');
-  const state = { cat: BLOG_CATEGORIES[0], q: '' };
-  const posts = [...POSTS].sort(byNewest);
+  const tabs = [BLOG_ALL].concat(BLOG_CATS);
+  const state = { cat: BLOG_ALL, q: '' };
+  const posts = [...POST_LIST].sort(byNewest);
 
-  tabsEl.innerHTML = BLOG_CATEGORIES.map((c, i) =>
+  tabsEl.innerHTML = tabs.map((c, i) =>
     `<button type="button" class="blog-tab" role="tab" data-cat="${esc(c)}" aria-selected="${i === 0}">${esc(c)}</button>`
   ).join('');
 
   function draw() {
     const q = state.q.trim().toLowerCase();
-    const all = state.cat === BLOG_CATEGORIES[0];
+    const all = state.cat === BLOG_ALL;
     const items = posts.filter((p) =>
       (all || p.category === state.cat) &&
-      (!q || (p.title + ' ' + p.excerpt + ' ' + p.body).toLowerCase().includes(q))
+      (!q || (p.title + ' ' + p.excerpt + ' ' + plainText(p.body)).toLowerCase().includes(q))
     );
     gridEl.innerHTML = items.length ? items.map(postCard).join('') : '<p class="empty">해당하는 글이 없습니다.</p>';
   }
@@ -1182,8 +1274,8 @@ function initBlog() {
 /* ===== 블로그: 글 보기 ===== */
 function initPost() {
   const root = document.getElementById('post-root');
-  if (!root || !hasPosts()) return;
-  const p = POSTS.find((x) => x.id === Number(getParam('id')));
+  if (!root) return;
+  const p = POST_LIST.find((x) => x.id === Number(getParam('id')));
   if (!p) {
     root.innerHTML = `<div class="post-article"><p class="empty">글을 찾을 수 없습니다.</p>
       <div class="view-actions"><a class="btn btn-outline" href="blog.html">블로그로 돌아가기</a></div></div>`;
@@ -1191,7 +1283,8 @@ function initPost() {
   }
   document.title = `${p.title} - ${SITE.name}`;
   const fit = p.fit === 'contain' ? ' fit-contain' : '';
-  const others = [...POSTS].filter((x) => x.id !== p.id).sort((a, b) =>
+  const img = imgSrc(p.image);
+  const others = [...POST_LIST].filter((x) => x.id !== p.id).sort((a, b) =>
     (b.category === p.category) - (a.category === p.category) || byNewest(a, b)
   ).slice(0, 2);
 
@@ -1204,13 +1297,14 @@ function initPost() {
         <span class="avatar" aria-hidden="true">GRIT</span>
         <span>${esc(SITE.author)}</span><span class="sep">|</span><span>${fmtDate(p.date)} 게시</span>
       </p>
-      <div class="post-hero media${fit}"><img src="${esc(p.image)}" alt=""></div>
-      <div class="prose">${toParagraphs(p.body)}</div>
+      ${img ? `<div class="post-hero media${fit}"><img src="${esc(img)}" alt=""></div>` : ''}
+      <div class="prose">${renderBody(p.body)}</div>
     </article>
+    ${others.length ? `
     <section class="related">
       <h2>다른 글 읽기</h2>
       <div class="post-grid">${others.map(postCard).join('')}</div>
-    </section>`;
+    </section>` : ''}`;
 }
 
 /* ===== 예전 커리큘럼 주소 → 시간표&커리큘럼 페이지의 커리큘럼 탭으로 이동 ===== */
@@ -1232,6 +1326,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     try { await ensureData(page); } catch (e) { /* 아래에서 안내 문구로 처리 */ }
     if (page === 'home' || page === 'schedule') {
       try { await loadWinterCards(); } catch (e) { console.warn('[GRIT] 겨울방학 특강 카드를 불러오지 못했습니다.', e); }
+    }
+    if (['home', 'notice', 'blog', 'post'].includes(page)) {
+      try { await loadBoard(page); } catch (e) { console.warn('[GRIT] 공지·블로그 글을 불러오지 못했습니다.', e); }
     }
     if (page === 'home') initHome();
     if (page === 'schedule') initSchedule();
