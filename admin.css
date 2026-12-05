@@ -1,0 +1,240 @@
+/* ===== 글 관리 페이지 (admin.html) ===== */
+body.adm { background: #f3f6f9; min-height: 100vh; }
+
+/* ----- 위쪽 막대 ----- */
+.adm-top { background: var(--c-hero-bg, #0e3448); color: #fff; }
+.adm-top-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.adm-logo { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; }
+.adm-mark {
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--c-primary, #1f6b93);
+  font-size: 13px;
+  letter-spacing: .06em;
+}
+.adm-repo { font-size: 13px; color: rgba(255, 255, 255, .65); }
+.adm-top-acts { margin-left: auto; display: flex; gap: 8px; }
+.adm-tbtn {
+  height: 36px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgba(255, 255, 255, .35);
+  border-radius: 6px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.adm-tbtn:hover { border-color: #fff; background: rgba(255, 255, 255, .08); }
+
+/* ----- 본문 ----- */
+.adm-main { max-width: 1280px; margin: 0 auto; padding: 28px 20px 96px; }
+.adm-loading { padding: 60px 0; text-align: center; color: var(--c-sub); }
+.adm-h1 { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+.adm-muted { color: var(--c-muted); }
+
+/* 버튼 */
+.adm-btn {
+  height: 42px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--c-line, #d9e1e7);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--c-text, #1a1f24);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s;
+}
+.adm-btn:hover:not(:disabled) { border-color: var(--c-text, #1a1f24); }
+.adm-btn:focus-visible { outline: 2px solid var(--c-primary, #1f6b93); outline-offset: 2px; }
+.adm-btn:disabled { opacity: .45; cursor: default; }
+.adm-btn.is-primary { background: var(--c-primary, #1f6b93); border-color: var(--c-primary, #1f6b93); color: #fff; }
+.adm-btn.is-primary:hover:not(:disabled) { background: var(--c-primary-dark, #175473); }
+.adm-btn.is-danger { color: #b42318; }
+.adm-btn.is-sm { height: 34px; padding: 0 12px; font-size: 14px; }
+
+/* 탭 */
+.adm-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.adm-tab {
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--c-line, #d9e1e7);
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--c-sub);
+  cursor: pointer;
+}
+.adm-tab[aria-selected="true"] { background: var(--c-hero-bg, #0e3448); border-color: var(--c-hero-bg, #0e3448); color: #fff; }
+.adm-count { font-size: 13px; font-weight: 600; opacity: .7; }
+
+.adm-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.adm-note {
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #eaf2f7;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--c-sub);
+}
+.adm-note.is-warn { background: #fff4e5; color: #8a4b00; }
+.adm-note code, .adm-help code {
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(14, 52, 72, .07);
+  font-size: 13px;
+}
+
+/* 글 목록 */
+.adm-list { background: #fff; border: 1px solid var(--c-line, #d9e1e7); border-radius: 8px; overflow: hidden; }
+.adm-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--c-line, #d9e1e7);
+}
+.adm-row:last-child { border-bottom: 0; }
+.adm-row-main { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.adm-row-title { font-size: 16px; font-weight: 700; line-height: 1.45; word-break: keep-all; }
+.adm-date { font-size: 13px; color: var(--c-muted); }
+.adm-badge {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--c-primary-soft, #eaf2f7);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--c-primary, #1f6b93);
+}
+.adm-badge.is-pin { background: #fde9d9; color: #b54708; }
+.adm-has-img { font-size: 12px; color: var(--c-muted); border: 1px solid var(--c-line); border-radius: 3px; padding: 0 5px; }
+.adm-row-acts { flex-shrink: 0; display: flex; gap: 6px; }
+.adm-empty { padding: 40px 18px; text-align: center; color: var(--c-muted); }
+
+/* ----- 글쓰기 ----- */
+.adm-form-head { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
+.adm-edit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.adm-form {
+  display: grid;
+  gap: 18px;
+  padding: 24px;
+  background: #fff;
+  border: 1px solid var(--c-line, #d9e1e7);
+  border-radius: 8px;
+}
+.adm-field { display: grid; gap: 6px; }
+.adm-label { font-size: 14px; font-weight: 700; color: var(--c-text); }
+.adm-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--c-line, #d9e1e7);
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--c-text);
+}
+.adm-input:focus { outline: 2px solid var(--c-primary, #1f6b93); outline-offset: 0; border-color: var(--c-primary, #1f6b93); }
+textarea.adm-input { resize: vertical; }
+.adm-body { min-height: 360px; }
+.adm-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: end; }
+.adm-check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; font-weight: 600; cursor: pointer; }
+.adm-check input { width: 18px; height: 18px; }
+.adm-check.is-sm { min-height: 34px; font-size: 14px; }
+.adm-help { font-size: 13px; line-height: 1.6; color: var(--c-muted); }
+
+.adm-cover-row { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+.adm-cover {
+  width: 140px;
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px dashed var(--c-line, #d9e1e7);
+  border-radius: 6px;
+  background: #f6f8fa;
+  font-size: 13px;
+  color: var(--c-muted);
+}
+.adm-cover img { width: 100%; height: 100%; object-fit: cover; }
+.adm-cover-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.adm-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.adm-tools button {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--c-line, #d9e1e7);
+  border-radius: 5px;
+  background: #f6f8fa;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-text);
+  cursor: pointer;
+}
+.adm-tools button:hover { border-color: var(--c-text); background: #fff; }
+
+.adm-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; border-top: 1px solid var(--c-line); }
+.adm-actions-gap { flex: 1; }
+
+/* 미리보기 */
+.adm-preview {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 20px 24px 28px;
+  background: #fff;
+  border: 1px solid var(--c-line, #d9e1e7);
+  border-radius: 8px;
+}
+.adm-preview-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px dashed var(--c-line); }
+.adm-preview .post-article, .adm-preview .notice-view { margin: 0; padding: 0; max-width: none; }
+.adm-pv-toggle { display: none; }
+
+/* 넓은 화면이 아니면: 미리보기를 버튼으로 바꿔 보기 */
+@media (max-width: 1100px) {
+  .adm-edit { grid-template-columns: 1fr; }
+  .adm-preview { display: none; position: static; max-height: none; }
+  .adm-edit.show-preview .adm-preview { display: block; }
+  .adm-edit.show-preview .adm-form { display: none; }
+  .adm-pv-toggle { display: inline-flex; }
+}
+
+@media (max-width: 640px) {
+  .adm-main { padding: 18px 12px 80px; }
+  .adm-top-inner { padding: 10px 12px; }
+  .adm-repo { display: none; }
+  .adm-row { flex-direction: column; align-items: stretch; padding: 14px; }
+  .adm-row-acts .adm-btn { flex: 1; }
+  .adm-form { padding: 16px; }
+  .adm-grid2 { grid-template-columns: 1fr; }
+  .adm-body { min-height: 280px; }
+  .adm-preview { padding: 16px; }
+  .adm-actions .adm-btn { flex: 1 1 auto; }
+  .adm-actions-gap { display: none; }
+}
