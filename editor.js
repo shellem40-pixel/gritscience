@@ -4,7 +4,11 @@
    ---------------------------------------------------------
    ■ 방문자: data/edits.json 에 저장된 수정 글자를 불러와 기본 글자 대신 보여 줍니다.
    ■ 원장님: 주소 뒤에 ?edit 를 붙여 들어오면 편집 모드가 켜집니다.
-       예) https://shellem40-pixel.github.io/gritscience-new/?edit
+       예) https://gritscience.kr/?edit
+           https://shellem40-pixel.github.io/gritscience/?edit
+   ■ 저장소 찾기
+       - github.io 주소: 주소에 들어 있는 저장소 이름을 씀 (gritscience-new 주소면 gritscience-new)
+       - gritscience.kr 같은 도메인 주소: 주소에 저장소 이름이 없으므로 아래 CONFIG.repo(gritscience)를 씀
    ■ 고칠 수 있는 곳
        - data-edit="이름" 글자 → data/edits.json 에 저장
          ('@'로 시작하면 여러 페이지가 함께 쓰는 글자)
@@ -17,8 +21,8 @@
    ========================================================= */
 (function () {
   const CONFIG = {
-    owner: 'shellem40-pixel',      // github.io 주소가 아닐 때(미리보기) 쓰는 기본 저장소
-    repo: 'gritscience-new',
+    owner: 'shellem40-pixel',      // github.io 주소가 아닐 때(도메인 주소, 미리보기) 쓰는 기본 저장소
+    repo: 'gritscience',
     branch: 'main',
     file: 'data/edits.json',
     winterFile: 'data/winter.json',
@@ -64,7 +68,8 @@
   const API = `https://api.github.com/repos/${REPO.owner}/${REPO.repo}`;
   const RAW = `https://raw.githubusercontent.com/${REPO.owner}/${REPO.repo}/${REPO.branch}/`;
 
-  /* github.io 주소면 주소에서 저장소 이름을 읽음 (저장소 이름을 바꿔도 그대로 동작) */
+  /* github.io 주소면 주소에서 저장소 이름을 읽음 (저장소 이름을 바꿔도 그대로 동작)
+     도메인 주소(gritscience.kr)에는 저장소 이름이 없으므로 기본 저장소(gritscience)를 씀 */
   function detectRepo() {
     const host = location.hostname;
     if (host.endsWith('.github.io')) {
