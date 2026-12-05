@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "classes": [
+    {
+      "id": "w-mid",
+      "grade": "중등",
+      "name": "중등 과학 내신 겨울 완성",
+      "status": "모집중",
+      "times": "<strong>화·목반</strong> 오후 5:00-7:30",
+      "period": "4주",
+      "target": "중1 · 중2",
+      "image": "",
+      "caption": "",
+      "home": true,
+      "goal": "지난 학기를 정리하고 새 학기 과학을 미리 준비합니다.",
+      "book": "",
+      "feat": "",
+      "weeks": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "w-pre1",
+      "grade": "예비 고1",
+      "name": "예비 고1 통합과학 선행",
+      "status": "모집중",
+      "times": "<strong>월·수반</strong> 오후 2:00-4:30<br><strong>토</strong> 오전 10:00-12:30",
+      "period": "6주",
+      "target": "중3",
+      "image": "",
+      "caption": "",
+      "home": true,
+      "goal": "고등학교 입학 전에 통합과학 전 범위를 한 번 완성합니다.",
+      "book": "",
+      "feat": "",
+      "weeks": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "w-pre2-phy",
+      "grade": "예비 고2",
+      "name": "예비 고2 물리학 선행",
+      "status": "마감임박",
+      "times": "<strong>월·수반  </strong>오후 6:00-9:00<br><strong>화·목반  </strong>오전10:00-12:30",
+      "period": "6주",
+      "target": "고1",
+      "image": "",
+      "caption": "",
+      "home": true,
+      "goal": "고2 물리학 핵심 단원을 방학 동안 미리 끝냅니다.",
+      "book": "",
+      "feat": "",
+      "weeks": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "w-pre2-chem",
+      "grade": "예비 고2",
+      "name": "예비 고2 화학 선행",
+      "status": "모집중",
+      "times": "<strong>화·목</strong> 오후 6:00-9:00",
+      "period": "6주",
+      "target": "고1",
+      "image": "",
+      "caption": "",
+      "home": true,
+      "goal": "고2 화학 핵심 단원을 방학 동안 미리 끝냅니다.",
+      "book": "",
+      "feat": "",
+      "weeks": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "w-pre3-naesin",
+      "grade": "예비 고3",
+      "name": "예비 고3 물·화·생 내신 집중",
+      "status": "모집중",
+      "times": "<strong>토</strong> 오후 2:00-5:00<br><strong>일</strong> 오후 2:00-5:00",
+      "period": "6주",
+      "target": "고2",
+      "image": "",
+      "caption": "",
+      "home": true,
+      "goal": "고3 첫 내신에 대비해 물·화·생 핵심을 집중 정리합니다.",
+      "book": "",
+      "feat": "",
+      "weeks": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "w-pre3-sat-l",
+      "grade": "예비 고3",
+      "name": "예비 고3 통합과학 수능 (문과반)",
+      "status": "모집중",
+      "times": "<strong>월·수</strong> 오후 2:00-5:00",
+      "period": "8주",
+      "target": "고2",
+      "image": "",
+      "caption": "",
+      "home": false,
+      "goal": "문과반 수준에 맞춰 통합과학 수능 기초를 완성합니다.",
+      "book": "",
+      "feat": "",
+      "weeks": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": "w-pre3-sat-s",
+      "grade": "예비 고3",
+      "name": "예비 고3 통합과학 수능 (이과반)",
+      "status": "모집중",
+      "times": "<strong>화·목</strong> 오후 2:00-5:00",
+      "period": "8주",
+      "target": "고2",
+      "image": "",
+      "caption": "",
+      "home": false,
+      "goal": "이과반 수준에 맞춰 통합과학 수능 실전력을 키웁니다.",
+      "book": "",
+      "feat": "",
+      "weeks": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    }
+  ],
+  "updated": "2026-12-05T02:48:01.197Z"
+}
