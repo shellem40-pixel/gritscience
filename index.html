@@ -11,7 +11,8 @@
   <link rel="stylesheet" href="home.css?v=20261117d">
   <link rel="stylesheet" href="location.css?v=20261117d">
   <link rel="stylesheet" href="editor.css?v=20261118a">
-  <script src="editor.js?v=20261118a"></script>
+  <link rel="stylesheet" href="cards.css?v=20261118b">
+  <script src="editor.js?v=20261118b"></script>
 </head>
 <body data-page="home">
   <header id="site-header"></header>
@@ -61,29 +62,22 @@
       </div>
     </section>
 
-    <!-- 핵심 지도 방향 -->
-    <section class="section section-soft">
+    <!-- 특강 · 학원 소식 (카드뉴스 슬라이드)
+         카드는 시간표 페이지의 겨울방학 특강 카드 중 "홈에 표시"를 켠 카드입니다. -->
+    <section class="section section-soft" id="news" hidden aria-labelledby="news-title">
       <div class="container">
-        <div class="section-head">
-          <p class="eyebrow">DIRECTION</p>
-          <h2 class="section-title" data-edit="dir-title">핵심 지도 방향</h2>
+        <div class="news-head">
+          <div>
+            <p class="eyebrow">NEWS</p>
+            <h2 class="section-title" id="news-title" data-edit="news-title">특강 · 학원 소식</h2>
+          </div>
+          <div class="news-nav">
+            <button type="button" class="news-btn" data-news="prev" aria-label="이전 소식" hidden>‹</button>
+            <button type="button" class="news-btn" data-news="next" aria-label="다음 소식" hidden>›</button>
+          </div>
         </div>
-        <div class="principles">
-          <article class="principle">
-            <span class="num">01</span>
-            <h3 data-edit="dir1-title">정확한 데이터 분석</h3>
-            <p data-edit="dir1-text">감에 의존하지 않고, 자체 개발한 데이터베이스를 통해 학생의 취약점을 정확히 진단합니다.</p>
-          </article>
-          <article class="principle">
-            <span class="num">02</span>
-            <h3 data-edit="dir2-title">스마트 오답노트</h3>
-            <p data-edit="dir2-text">틀린 문제를 완벽하게 내 것으로 만들 때까지 집요하게 물고 늘어지는 훈련을 진행합니다.</p>
-          </article>
-          <article class="principle">
-            <span class="num">03</span>
-            <h3 data-edit="dir3-title">개인별 맞춤 로드맵</h3>
-            <p data-edit="dir3-text">목표 대학과 현재 수준에 맞춘 최적화된 단계별 커리큘럼으로 단기간에 성적 향상을 이끌어냅니다.</p>
-          </article>
+        <div class="news-viewport">
+          <ul class="news-track" id="news-track"></ul>
         </div>
       </div>
     </section>
@@ -223,6 +217,6 @@
   <script src="data/notices.js?v=20261117d"></script>
   <script src="data/posts.js?v=20261117d"></script>
   <script src="data/schedule.js?v=20261117e"></script>
-  <script src="app.js?v=20261117d"></script>
+  <script src="app.js?v=20261118b"></script>
 </body>
 </html>
