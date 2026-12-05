@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- 원장님 전용 글 관리 페이지: 검색 결과에 나오지 않게 합니다 -->
+  <meta name="robots" content="noindex, nofollow">
+  <title>글 관리 - GRIT그릿과학쟁이</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="style.css?v=20261117d">
+  <link rel="stylesheet" href="board.css?v=20261205a">
+  <link rel="stylesheet" href="editor.css?v=20261118a">
+  <link rel="stylesheet" href="admin.css?v=20261205a">
+</head>
+<body class="adm" data-page="admin">
+  <header class="adm-top">
+    <div class="adm-top-inner">
+      <span class="adm-logo"><span class="adm-mark">GRIT</span> 글 관리</span>
+      <span class="adm-repo" id="adm-repo"></span>
+      <div class="adm-top-acts">
+        <a class="adm-tbtn" href="index.html" target="_blank" rel="noopener">홈페이지 보기 ↗</a>
+        <button type="button" class="adm-tbtn" id="adm-settings">설정</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="adm-main" id="adm-root">
+    <p class="adm-loading">글 관리 화면을 준비하는 중이에요…</p>
+  </main>
+
+  <!-- 처음 발행하기 전에는 아래 파일의 글을 기본 글로 씁니다 -->
+  <script src="data/notices.js?v=20261117d"></script>
+  <script src="data/posts.js?v=20261205a"></script>
+  <script src="richtext.js?v=20261205a"></script>
+  <script src="admin.js?v=20261205a"></script>
+</body>
+</html>
