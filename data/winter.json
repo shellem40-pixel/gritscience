@@ -33,7 +33,7 @@
       "period": "6주",
       "target": "중등-고1",
       "image": "assets/uploads/winter-w-pre1-mxbc7k7h.jpg",
-      "caption": "겨울방학 1월 2월 두달간 전범위 완성",
+      "caption": "",
       "home": true,
       "goal": "고등학교 입학 전에 통합과학 전 범위를 한 번 완성합니다.",
       "book": "",
@@ -79,7 +79,7 @@
       "period": "6주",
       "target": "중등 - 고2",
       "image": "assets/uploads/winter-w-pre2-phy-mxbc7lsd.jpg",
-      "caption": "겨울방학 1월 2월 두달간 전범위 완성",
+      "caption": "",
       "home": true,
       "goal": "고2 물리학 핵심 단원을 방학 동안 미리 끝냅니다.",
       "book": "",
@@ -148,7 +148,7 @@
       "period": "6주",
       "target": "예비 고3",
       "image": "",
-      "caption": "문과반, 이과반 분리 수업",
+      "caption": "",
       "home": false,
       "goal": "문과반 수준에 맞춰 통합과학 수능 기초를 완성합니다.",
       "book": "",
@@ -186,5 +186,5 @@
       ]
     }
   ],
-  "updated": "2026-12-06T04:24:31.458Z"
+  "updated": "2026-12-06T04:29:15.697Z"
 }
