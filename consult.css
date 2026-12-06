@@ -1,0 +1,49 @@
+/* ===== 온라인 상담 신청 버튼 (consult.js 와 함께 사용) ===== */
+
+/* 위쪽 메뉴: [상담 신청] (채운 버튼) + 상담 전화 (테두리 버튼) */
+.nav-consult {
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--c-primary);
+  border: 1px solid var(--c-primary);
+  padding: 7px 14px;
+  border-radius: 4px;
+  white-space: nowrap;
+  transition: background-color .15s, border-color .15s;
+}
+.nav-consult:hover { background: var(--c-primary-dark); border-color: var(--c-primary-dark); }
+.site-nav .nav-consult { margin-right: calc(8px - var(--s-3)); }
+
+/* 푸터 링크 */
+.ft-consult-row { margin-top: 6px; }
+.ft-consult { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+/* 홈 상담 문의 카드: 두 버튼을 세로로 */
+.contact-card .contact-consult { display: flex; width: 100%; margin-bottom: 8px; }
+
+/* 커리큘럼 상세 맨 아래 */
+.cs-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-top: 28px;
+  padding: 18px 22px;
+  border-radius: 8px;
+  background: var(--c-primary-soft);
+}
+.cs-cta p { flex: 1 1 260px; font-size: 15px; line-height: 1.6; color: var(--c-sub); }
+.cs-cta .btn { background: var(--sec, var(--c-primary)); color: #fff; }
+.cs-cta .btn:hover { filter: brightness(.92); }
+
+/* 메뉴가 접히는 화면 */
+@media (max-width: 900px) {
+  .site-nav .nav-consult { margin-right: 0; text-align: center; padding: 12px; }
+}
+
+@media (max-width: 640px) {
+  .cs-cta { padding: 16px; }
+  .cs-cta .btn { width: 100%; }
+}
