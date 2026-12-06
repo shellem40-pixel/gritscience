@@ -1,5 +1,8 @@
 /* ===== 카드뉴스: 홈 "특강 · 학원 소식" 슬라이드 + 겨울방학 특강 카드 그림 + 카드 편집 도구 =====
-   index.html, schedule.html 에서 다른 CSS 다음에 불러옵니다. */
+   index.html, schedule.html 에서 다른 CSS 다음에 불러옵니다.
+   ※ 카드 그림 칸 비율: 가로 1.2 : 세로 1 (예: 1200×1000, 1080×900)
+     비율을 바꾸려면 아래 --card-ratio 한 줄만 고치면 됩니다. */
+:root { --card-ratio: 6 / 5; }
 
 /* ---------- 홈 슬라이드 ---------- */
 #news[hidden] { display: none; }
@@ -41,14 +44,18 @@
 .news-link { display: block; color: inherit; }
 .news-link:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 4px; border-radius: 6px; }
 
+/* 그림 칸: 가로 1.2 : 세로 1. 그림은 자르지 않고 칸 안에 전부 보입니다.
+   비율이 같은 그림(1200×1000 등)은 칸에 꽉 찹니다. */
 .news-media {
-  aspect-ratio: 1 / 1;
+  aspect-ratio: var(--card-ratio);
   overflow: hidden;
   border-radius: 6px;
   background: #e9eef2;
+  transition: box-shadow .2s;
 }
-.news-media img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
-.news-link:hover .news-media img { transform: scale(1.03); }
+.news-media img { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* 마우스를 올리면 그림을 키우지 않고 옅은 그림자만 */
+.news-link:hover .news-media { box-shadow: 0 6px 18px rgba(14, 52, 72, .16); }
 
 /* 그림이 없는 카드: 학원 남색 글자 카드 */
 .news-text {
@@ -56,8 +63,8 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 12px;
-  padding: 28px 24px;
+  gap: 10px;
+  padding: 22px 22px;
   background: var(--c-hero-bg);
   background-image:
     linear-gradient(var(--c-hero-grid) 1px, transparent 1px),
@@ -72,7 +79,7 @@
   background: rgba(255, 255, 255, .16);
   font-size: 13px; font-weight: 700;
 }
-.nt-name { font-size: 22px; font-weight: 800; line-height: 1.35; letter-spacing: -.02em; }
+.nt-name { font-size: 21px; font-weight: 800; line-height: 1.35; letter-spacing: -.02em; }
 .nt-period { font-size: 14px; color: var(--c-hero-sub); }
 
 .news-cap {
@@ -98,7 +105,7 @@
 
 @media (max-width: 1024px) {
   .news-track { --per: 3; --gap: 20px; }
-  .nt-name { font-size: 19px; }
+  .nt-name { font-size: 18px; }
 }
 @media (max-width: 640px) {
   .news-track { --per: 1.3; --gap: 14px; }   /* 다음 카드가 살짝 보이게 */
@@ -107,19 +114,19 @@
   .news-cap { font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .news-media img, .news-btn { transition: none; }
+  .news-media, .news-btn { transition: none; }
 }
 
-/* ---------- 겨울방학 특강 카드: 그림 ---------- */
+/* ---------- 겨울방학 특강 카드: 그림 (홈 슬라이드와 같은 1.2 : 1) ---------- */
 .wc-img {
   margin: -22px -22px 16px;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: var(--card-ratio);
   overflow: hidden;
   border-radius: 3px 3px 0 0;
   background: #e9eef2;
 }
 .wc-img[hidden] { display: none; }
-.wc-img img { width: 100%; height: 100%; object-fit: cover; }
+.wc-img img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .wc-status:empty { display: none; }
 
 /* 홈 카드 설명: 편집 모드에서만 보임 */
