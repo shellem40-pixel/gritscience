@@ -6,8 +6,8 @@
       "grade": "중등",
       "name": "중등 과학 내신 겨울 완성",
       "status": "모집중",
-      "times": "<strong>화·목반</strong> 오후 5:00-7:30",
-      "period": "4주",
+      "times": "<strong>토요반 </strong>오후 1:00-3:30<br><strong>월요반 </strong>오후 5:00-7:30<br><strong>수요반 </strong>오후 7:30-10:00<br><strong>목요반</strong> 오후 7:30-10:00",
+      "period": "12주",
       "target": "초6 · 중1 · 중2 · 중2",
       "image": "assets/uploads/winter-w-mid-mxcut75e.jpg",
       "caption": "영재고, 과학고, SKY를 목표로하는 학생을 위한 반",
@@ -149,7 +149,7 @@
       "target": "예비 고3",
       "image": "",
       "caption": "",
-      "home": false,
+      "home": true,
       "goal": "문과반 수준에 맞춰 통합과학 수능 기초를 완성합니다.",
       "book": "",
       "feat": "",
@@ -172,7 +172,7 @@
       "target": "예비 고3",
       "image": "",
       "caption": "",
-      "home": false,
+      "home": true,
       "goal": "이과반 수준에 맞춰 통합과학 수능 실전력을 키웁니다.",
       "book": "",
       "feat": "",
@@ -186,5 +186,5 @@
       ]
     }
   ],
-  "updated": "2026-12-07T05:52:56.674Z"
+  "updated": "2026-12-07T05:56:22.369Z"
 }
