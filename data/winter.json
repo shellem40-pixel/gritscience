@@ -8,8 +8,8 @@
       "status": "모집중",
       "times": "<strong>화·목반</strong> 오후 5:00-7:30",
       "period": "4주",
-      "target": "중1 · 중2",
-      "image": "",
+      "target": "초6 · 중1 · 중2 · 중2",
+      "image": "assets/uploads/winter-w-mid-mxcut75e.jpg",
       "caption": "영재고, 과학고, SKY를 목표로하는 학생을 위한 반",
       "home": true,
       "goal": "지난 학기를 정리하고 새 학기 과학을 미리 준비합니다.",
@@ -55,9 +55,9 @@
       "times": "<strong>일요일 오전반</strong> 오전 10:00-12:30<br><strong>일요일 오후반</strong> 오후 7:00-9:30",
       "period": "8주",
       "target": "예비 고1",
-      "image": "",
+      "image": "assets/uploads/winter-w-mxbc3ucs-mxcut8tu.jpg",
       "caption": "",
-      "home": false,
+      "home": true,
       "goal": "",
       "book": "",
       "feat": "",
@@ -186,5 +186,5 @@
       ]
     }
   ],
-  "updated": "2026-12-06T04:29:15.697Z"
+  "updated": "2026-12-07T05:52:56.674Z"
 }
